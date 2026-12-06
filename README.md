@@ -1,45 +1,42 @@
 # POPPY AI
 
-> **Status:** Milestone 1 foundation in active development. This branch combines the existing Pocket Agent Android prototype with the POPPY multi-agent orchestration architecture. It is not yet a finished personal assistant.
-
-## Product decisions
-- Cloud AI backend with local AI fallback.
-- Voice and text interface; optional wake-word mode must be opt-in.
-- Autonomous execution for low-risk tasks; explicit confirmation for sensitive actions.
-- Provider API keys must remain on a private backend, never in the distributed APK.
-- Android 10 compatibility target; no root or Shizuku dependency.
+> **Status:** active development. This is the POPPY branch, not yet a finished personal assistant.
 
 ## Current implementation
-- Existing Android client remains Kotlin with an AccessibilityService and task controls.
-- POPPY Python core includes task models, deterministic intent routing, a conservative planner, sensitive-action confirmation policy, and task lifecycle management.
-- Kotlin POPPY task protocol models define the Android/backend boundary.
-- GitHub Actions runs Python unit tests and builds a debug Android APK on this feature branch.
-- The existing app still contains legacy provider-key setup paths. The secure backend migration and removal of user-facing key entry are **not yet implemented**.
-- The new planner is a deterministic baseline, not a trained LLM and not yet connected to real device tools.
+- Existing Kotlin Android app, AccessibilityService, and task controls.
+- Python orchestration core: task models, deterministic planner, agent routing, risk policy and task lifecycle.
+- FastAPI backend source: health, authenticated planning and chat routes; Gemini provider adapter reads a server-side environment secret; local deterministic fallback.
+- Android voice-to-text task capture and text-to-speech response controls.
+- CI tests for the Python core and backend, plus a GitHub Actions debug APK workflow.
+- Android app label and dashboard branding updated to POPPY.
+
+## Still outstanding
+The backend is not deployed or connected to the Android client. The app still has legacy API-key entry and direct-provider code. Production identity, per-user quotas, local LLM inference, wake-word mode, phone calls, SMS, alarms, developer/research tools, and full end-to-end device automation are not yet complete. Do not treat the current build as a production assistant.
+
+## Product decisions
+- Cloud AI with local fallback.
+- Voice and text; optional wake-word must be opt-in.
+- Autonomous low-risk actions; confirmation for sensitive actions.
+- Provider secrets belong on the backend, never in the APK.
+- Android 10 target; no root or Shizuku.
 
 ## Development branch
-Use `feature/poppy-unified-core` for POPPY work. The original `main` branch is preserved and is not modified by this milestone.
+Use `feature/poppy-unified-core`. The original `main` branch is preserved.
 
-## Run Python core tests
+## Run tests
 From the repository root:
 
 ```bash
-PYTHONPATH=python python -m unittest discover -s python/tests -v
+pip install -r backend/requirements.txt
+PYTHONPATH=python:backend python -m unittest discover -s python/tests -v
+PYTHONPATH=python:backend python -m unittest discover -s backend/tests -v
 ```
 
-## Build Android APK
-Open **Actions** and select **POPPY Android Build** on the `feature/poppy-unified-core` branch. A successful run uploads the `poppy-debug-apk` artifact.
+## Build APK
+Open **Actions** and select **POPPY Android Build** on `feature/poppy-unified-core`. A successful run uploads `poppy-debug-apk`.
 
-## Architecture
-See [POPPY_ARCHITECTURE.md](POPPY_ARCHITECTURE.md) for component boundaries, provider-key handling, Android permissions, and milestones.
+## Documentation
+See [POPPY_ARCHITECTURE.md](POPPY_ARCHITECTURE.md) and [backend/README.md](backend/README.md).
 
-## Security and platform boundaries
-- Do not hardcode provider secrets in Android, Python, C++, Java, C#, or source control. Use backend secret storage and per-user quotas.
-- Android owns runtime permissions, AccessibilityService, telephony/default-dialer roles, SMS/default-messaging roles, notifications, alarms, and device-local actions.
-- POPPY must not bypass Android permission prompts, default-app roles, lock screens, or application security boundaries.
-- Sending messages, calls, purchases, deleting data, account/security changes, and sharing sensitive content require explicit user confirmation or platform-mediated user action.
-- Accessibility coverage varies by app and screen; no universal control guarantee is possible.
-- Voice, wake-word listening, telephony, messaging, cloud authentication, local model inference, and production memory are future milestones and are not claimed as complete.
-
-## Legacy Firebase notes
-The Android project still contains Firebase client dependencies and starter security rules from the Pocket Agent prototype. Firebase configuration is not included in the repository. Firebase is not a requirement for the new POPPY orchestration core; any future account service must be configured and security-tested before production use.
+## Platform and safety boundaries
+Android permissions, AccessibilityService access, default dialer/SMS roles, alarms, notifications and background execution are controlled by Android and the user. POPPY must not bypass these protections. Sending messages, calls, purchases, deleting data, account/security changes and sharing sensitive content require confirmation or a platform-mediated user action.
