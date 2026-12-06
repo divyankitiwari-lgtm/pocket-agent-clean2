@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.text.InputType
 import android.view.Gravity
 import android.view.MotionEvent
@@ -53,6 +56,7 @@ class MainActivity : Activity() {
     private var firebaseAuth: FirebaseAuth? = null
     private var firestore: FirebaseFirestore? = null
     private var welcomeDialog: AlertDialog? = null
+    private var speechOutput: TextToSpeech? = null
 
     private val ink = Color.rgb(29, 29, 31)
     private val muted = Color.rgb(110, 110, 115)
@@ -62,6 +66,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        speechOutput = TextToSpeech(this) { result ->
+            if (result == TextToSpeech.SUCCESS) speechOutput?.language = Locale.US
+        }
         prefs = getSharedPreferences("pocket_agent", MODE_PRIVATE)
         try {
             if (FirebaseApp.initializeApp(this) != null) {
@@ -320,6 +327,20 @@ class MainActivity : Activity() {
             setSingleLine(false)
         }
         taskCard.addView(task, margins(bottom = 8))
+        val voiceInputButton = actionButton("🎙  Speak your task", Color.rgb(230, 244, 255), Color.rgb(25, 75, 125))
+        voiceInputButton.setOnClickListener {
+            try {
+                val voiceIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell POPPY what you want to do")
+                }
+                startActivityForResult(voiceIntent, 7413)
+            } catch (_: Exception) {
+                status.text = "Voice input is not available on this device. You can still type your task."
+            }
+        }
+        taskCard.addView(voiceInputButton, margins(bottom = 8))
         useScreen = CheckBox(this).apply {
             text = "Include observed screen text"
             textSize = 13f
@@ -347,6 +368,13 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(247, 247, 252), 16)
         }
         answerCard.addView(answerView, margins(bottom = 8))
+        answerCard.addView(actionButton("🔊  Read response aloud", Color.rgb(230, 244, 255), Color.rgb(25, 75, 125)).apply {
+            setOnClickListener {
+                val response = answerView.text.toString().trim()
+                if (response.isNotBlank()) speechOutput?.speak(response, TextToSpeech.QUEUE_FLUSH, null, "poppy-response")
+                else status.text = "There is no response to read yet."
+            }
+        }, margins(bottom = 8))
         content.addView(answerCard, margins(bottom = 14))
 
         val screenCard = card(white)
@@ -1034,7 +1062,7 @@ class MainActivity : Activity() {
 
     private fun showHistoryMenu() {
         val options = arrayOf("History", "Clear history", "Connection & privacy", "Report a bug", "Account & logout")
-        AlertDialog.Builder(this).setTitle("Pocket Agent")
+        AlertDialog.Builder(this).setTitle("POPPY")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> showHistory()
@@ -1150,7 +1178,7 @@ class MainActivity : Activity() {
                     // This prevents an empty/stale screen snapshot from producing idle or unrelated actions.
                     val taskNamesQuizAndEarn = userTask.contains("Quiz and Earn", ignoreCase = true)
                     val screenLooksLikeAgent = screen.isBlank() ||
-                        (screen.contains("POCKET AGENT", ignoreCase = true) &&
+                        (screen.contains("POPPY AI", ignoreCase = true) &&
                          !screen.contains("Mega Offer", ignoreCase = true) &&
                          !screen.contains("Quiz and Earn", ignoreCase = true))
                     val alreadyTriedLaunch = lastResult.contains("Opened app: Quiz and Earn", ignoreCase = true) ||
@@ -1390,4 +1418,25 @@ Previous action result: ${lastResult.take(500)}
             }
         }.start()
     }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 7413 && resultCode == RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                task.setText(spoken)
+                status.text = "Voice task captured · review it before running"
+            } else {
+                status.text = "No speech was recognized. Try again or type your task."
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        speechOutput?.stop()
+        speechOutput?.shutdown()
+        speechOutput = null
+        super.onDestroy()
+    }
+
 }
