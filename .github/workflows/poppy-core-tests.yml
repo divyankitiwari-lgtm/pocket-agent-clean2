@@ -1,0 +1,22 @@
+name: POPPY Core Tests
+
+on:
+  push:
+    branches: ["feature/poppy-unified-core", "main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run POPPY core unit tests
+        run: PYTHONPATH=python python -m unittest discover -s python/tests -v
