@@ -335,7 +335,7 @@ class MainActivity : Activity() {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
                     putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell POPPY what you want to do")
                 }
-                startActivityForResult(voiceIntent, 7413)
+                startActivityForResult(voiceIntent, 7414)
             } catch (_: Exception) {
                 status.text = "Voice input is not available on this device. You can still type your task."
             }
@@ -486,6 +486,20 @@ class MainActivity : Activity() {
     @Deprecated("Use document picker")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 7414) {
+            if (resultCode == RESULT_OK) {
+                val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+                if (spoken.isNotBlank()) {
+                    task.setText(spoken)
+                    status.text = "Voice task captured · review it before running"
+                } else {
+                    status.text = "No speech was recognized. Try again or type your task."
+                }
+            } else {
+                status.text = "Voice input cancelled. You can type your task instead."
+            }
+            return
+        }
         if (requestCode == 7413) {
             if (resultCode != RESULT_OK || data == null) {
                 status.text = "Google sign-in was cancelled or did not return an account."
@@ -1418,20 +1432,6 @@ Previous action result: ${lastResult.take(500)}
             }
         }.start()
     }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 7413 && resultCode == RESULT_OK) {
-            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) {
-                task.setText(spoken)
-                status.text = "Voice task captured · review it before running"
-            } else {
-                status.text = "No speech was recognized. Try again or type your task."
-            }
-        }
-    }
-
     override fun onDestroy() {
         speechOutput?.stop()
         speechOutput?.shutdown()
