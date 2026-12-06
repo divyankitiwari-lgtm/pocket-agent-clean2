@@ -142,7 +142,7 @@ class MainActivity : Activity() {
             val logScroll = ScrollView(this).apply { addView(logView) }
             panel.addView(logScroll, LinearLayout.LayoutParams(-1, dp(340)))
             val liveDialog = AlertDialog.Builder(this)
-                .setTitle("Pocket Agent · Live Activity")
+                .setTitle("POPPY · Live Activity")
                 .setView(panel)
                 .setPositiveButton("Close", null)
                 .setNeutralButton("Clear log", null)
@@ -155,7 +155,7 @@ class MainActivity : Activity() {
                 }
                 liveDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Pocket Agent activity", logView.text.toString()))
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("POPPY activity", logView.text.toString()))
                     status.text = "Activity log copied"
                 }
             }
@@ -183,7 +183,7 @@ class MainActivity : Activity() {
             elevation = dp(3).toFloat()
         }
         hero.addView(TextView(this).apply {
-            text = "✦  POCKET AGENT  /  AI ASSISTANT"
+            text = "✦  POPPY AI  /  AI ASSISTANT"
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             letterSpacing = 0.12f
@@ -396,7 +396,7 @@ class MainActivity : Activity() {
             } catch (_: Exception) {
                 startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
             }
-            status.text = "In Battery settings, allow Pocket Agent to run without battery restrictions if your phone offers that option."
+            status.text = "In Battery settings, allow POPPY to run without battery restrictions if your phone offers that option."
         }
         screenCard.addView(backgroundButton, margins(bottom = 8))
         val refreshButton = actionButton("Refresh observed screen text", Color.rgb(239, 240, 247), ink)
@@ -424,7 +424,7 @@ class MainActivity : Activity() {
         start.setOnClickListener {
             if (agentRunning) {
                 prefs.edit().putBoolean("agent_paused", false).putBoolean("session_active", true)
-                    .putString("current_agent_status", "● Pocket Agent · Resuming").apply()
+                    .putString("current_agent_status", "● POPPY · Resuming").apply()
                 status.text = "Agent resumed"
             } else {
                 prefs.edit().putBoolean("session_active", true).putBoolean("agent_paused", false).apply()
@@ -436,7 +436,7 @@ class MainActivity : Activity() {
         pause.setOnClickListener {
             if (agentRunning) {
                 prefs.edit().putBoolean("agent_paused", true).putString("pending_action", "")
-                    .putString("current_agent_status", "Ⅱ Pocket Agent · Paused").apply()
+                    .putString("current_agent_status", "Ⅱ POPPY · Paused").apply()
                 status.text = "Agent paused · tap Start to resume"
             } else {
                 prefs.edit().putBoolean("session_active", false).apply()
@@ -512,7 +512,7 @@ class MainActivity : Activity() {
                         showAccountBanner(user)
                         status.text = "Signed in with Google"
                         val profile = hashMapOf<String, Any>(
-                            "displayName" to (user.displayName ?: account.displayName ?: "Pocket Agent user"),
+                            "displayName" to (user.displayName ?: account.displayName ?: "POPPY user"),
                             "email" to (user.email ?: account.email.orEmpty()),
                             "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                         )
@@ -601,7 +601,7 @@ class MainActivity : Activity() {
 
     private fun confirmLogout() {
         AlertDialog.Builder(this)
-            .setTitle("Log out of Pocket Agent?")
+            .setTitle("Log out of POPPY?")
             .setMessage("This stops any running agent and signs out of your Firebase account. Your API key and local history remain on this phone.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Log out") { _, _ ->
@@ -772,7 +772,7 @@ class MainActivity : Activity() {
                 }.setNegativeButton("Cancel", null).show()
             return
         }
-        AlertDialog.Builder(this).setTitle("Pocket Agent plans")
+        AlertDialog.Builder(this).setTitle("POPPY plans")
             .setMessage("Your account currently uses the Free tier (60 steps per task). Paid plans are not available in this build because secure Google Play Billing and server-verified entitlements have not been configured. Selecting a plan here must never unlock paid limits.")
             .setPositiveButton("OK", null).show()
     }
@@ -847,11 +847,11 @@ class MainActivity : Activity() {
         panel.addView(resetPasswordButton, margins(bottom = 8))
         panel.addView(TextView(this).apply {
             text = if (firebaseAuth == null) "Firebase is not configured. Add app/google-services.json, enable Email/Password in Firebase Console, and create Firestore. No demo password is accepted as a real login."
-                else "Firebase Authentication manages passwords. Pocket Agent does not save passwords in local preferences."
+                else "Firebase Authentication manages passwords. POPPY does not save passwords in local preferences."
             textSize = 12f
             setTextColor(muted)
         })
-        val dialog = AlertDialog.Builder(this).setTitle("Welcome to Pocket Agent")
+        val dialog = AlertDialog.Builder(this).setTitle("Welcome to POPPY")
             .setMessage("Sign in with Google or email, or create an account. You can continue offline without a demo account.")
             .setView(panel)
             .setCancelable(false).setPositiveButton("Create account", null)
@@ -1054,7 +1054,7 @@ class MainActivity : Activity() {
         val connected = prefs.getBoolean("accessibility_connected", false)
         screenPreview.text = when {
             text.isNotBlank() -> text
-            !connected -> "Pocket Agent has not confirmed an active Accessibility connection. Reopen this app or toggle the service off/on."
+            !connected -> "POPPY has not confirmed an active Accessibility connection. Reopen this app or toggle the service off/on."
             !prefs.getBoolean("session_active", false) -> "Accessibility is connected, but observation is paused. Tap Start, switch to the target app, wait, then return and refresh."
             else -> "Service connected, but no readable labels were captured. Some apps hide their content from accessibility services."
         }
@@ -1154,7 +1154,7 @@ class MainActivity : Activity() {
         }
         agentRunning = true
         prefs.edit().putBoolean("session_active", true).putBoolean("agent_paused", false)
-            .putString("current_agent_status", "● Pocket Agent · Starting").putString("last_task", userTask)
+            .putString("current_agent_status", "● POPPY · Starting").putString("last_task", userTask)
             .putString("pending_action", "").putString("last_action_result", "").apply()
         agentButton.text = "■ Stop agent"
         status.text = "Agent starting · it will open the requested app and act step by step"
@@ -1174,7 +1174,7 @@ class MainActivity : Activity() {
                     if (!agentRunning || !prefs.getBoolean("session_active", false)) break
                     var screen = prefs.getString("latest_screen_text", "").orEmpty()
                     if (screen.isBlank()) { runOnUiThread { status.text = "Waiting for readable screen text · open target app" }; Thread.sleep(1200); screen = prefs.getString("latest_screen_text", "").orEmpty() }
-                    // Deterministic launch bootstrap: don't rely on Gemini to discover that it must leave Pocket Agent.
+                    // Deterministic launch bootstrap: don't rely on Gemini to discover that it must leave POPPY.
                     // This prevents an empty/stale screen snapshot from producing idle or unrelated actions.
                     val taskNamesQuizAndEarn = userTask.contains("Quiz and Earn", ignoreCase = true)
                     val screenLooksLikeAgent = screen.isBlank() ||
@@ -1208,10 +1208,10 @@ class MainActivity : Activity() {
                         screen = prefs.getString("latest_screen_text", "").orEmpty()
                     }
                     val instruction = """
-You are the silent planning engine for Pocket Agent, an Android UI-control agent. You do not chat with the user. Return ONLY one JSON object and nothing else:
+You are the silent planning engine for POPPY, an Android UI-control agent. You do not chat with the user. Return ONLY one JSON object and nothing else:
 {"action":"tap_text","text":"exact visible label","reason":"short internal reason"}
 Allowed actions: open_app, tap_text, type_text, scroll_down, scroll_up, back, home, done, ask_user.
-Plan one safe, small action from the current screen, then inspect the next screen. Prefer exact visible labels. BOOTSTRAP RULE: if visible screen text is empty, unreadable, or shows only Pocket Agent while the task names a target app, your first action MUST be {"action":"open_app","text":"<the exact app name from the task>","reason":"Target app is not open; launch it first"}. For this user's known workflow, the target app name is "Quiz and Earn". Do not choose done or ask_user before attempting to launch the named target app. If opening fails, use the action result to report the exact failure; do not silently claim the app is open. Use open_app only when the requested app is not already open. Never reopen an app just because a tap failed.
+Plan one safe, small action from the current screen, then inspect the next screen. Prefer exact visible labels. BOOTSTRAP RULE: if visible screen text is empty, unreadable, or shows only POPPY while the task names a target app, your first action MUST be {"action":"open_app","text":"<the exact app name from the task>","reason":"Target app is not open; launch it first"}. For this user's known workflow, the target app name is "Quiz and Earn". Do not choose done or ask_user before attempting to launch the named target app. If opening fails, use the action result to report the exact failure; do not silently claim the app is open. Use open_app only when the requested app is not already open. Never reopen an app just because a tap failed.
 Use scroll_down/up when the required control is off-screen. If the screen is an unexpected Google Play Store page or an app-install listing and the task was not to use Play Store, press Back ONCE, inspect the screen again, and do not tap the same link/ad again. If Play Store or the same unwanted page appears again, stop with ask_user and briefly state which screen is blocking progress. Never loop repeatedly between an app and Play Store.
 If the target screen is already open and the requested action is complete, return done. If the same action fails twice or the screen does not change after two attempts, stop and ask for the specific help needed; do not keep tapping randomly.
 Use type_text only when a text field is visibly focused and only for ordinary task text, never passwords, API keys, OTPs, payment details, or private information. Do not make purchases, accept subscriptions, send messages, delete content, or confirm sensitive actions. Never claim success unless the action result or next screen confirms it. Never output a normal conversational answer; the user-facing UI should show action steps only.
@@ -1291,7 +1291,7 @@ Previous action result: ${lastResult.take(500)}
             } finally {
                 agentRunning = false
                 prefs.edit().putBoolean("session_active", false).putBoolean("agent_paused", false)
-                    .putString("current_agent_status", "● Pocket Agent · Stopped").putString("pending_action", "").apply()
+                    .putString("current_agent_status", "● POPPY · Stopped").putString("pending_action", "").apply()
                 runOnUiThread { agentButton.text = "▶ Run task" }
                 logCommunication("AGENT STOP", "Agent loop ended.")
             }
@@ -1358,7 +1358,7 @@ Previous action result: ${lastResult.take(500)}
         val screen = prefs.getString("latest_screen_text", "").orEmpty()
         prefs.edit().putString("last_task", userTask).apply()
         val prompt = buildString {
-            append("You are Pocket Agent, an Android screen assistant. Give clear, concise, actionable guidance based on the user's task. Be explicit that you cannot perform actions on the phone. Never claim you performed actions. Never request passwords, payment details, or secret codes.\n\n")
+            append("You are POPPY, an Android screen assistant. Give clear, concise, actionable guidance based on the user's task. Be explicit that you cannot perform actions on the phone. Never claim you performed actions. Never request passwords, payment details, or secret codes.\n\n")
             append("User task:\n")
             append(userTask)
             if (useScreen.isChecked && screen.isNotBlank()) {
