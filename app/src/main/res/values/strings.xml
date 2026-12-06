@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pocket Agent</string>
-    <string name="accessibility_service_description">Reads visible screen labels locally while a Pocket Agent session is active. It does not tap or submit anything automatically.</string>
+    <string name="app_name">POPPY</string>
+    <string name="accessibility_service_description">Observes accessible screen content locally while a POPPY session is active. Device actions are controlled by POPPY task permissions and user settings.</string>
 </resources>
