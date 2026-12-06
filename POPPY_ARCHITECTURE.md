@@ -1,42 +1,56 @@
-# POPPY AI — Unified Architecture (Milestone 1)
+# POPPY AI — Unified Architecture
 
-POPPY combines the Pocket Agent Android automation prototype with the JARVIS multi-agent concept.
+POPPY combines the existing Android automation app with the JARVIS multi-agent design.
 
 ## Product decisions
-- Cloud AI backend with local AI fallback.
-- Voice and text interaction; wake-word support is optional and opt-in.
-- Autonomous execution for low-risk tasks; explicit confirmation for sensitive actions.
-- No provider API keys in the Android APK, Python package, native libraries, or source control. Provider credentials belong in a private backend secret manager.
-- Android 10 is the minimum compatibility target for the current tablet project. No root or Shizuku dependency.
+- Cloud AI backend with a local fallback.
+- Text and voice interaction; wake-word mode is optional, opt-in, and deferred until a privacy-conscious implementation is ready.
+- Low-risk actions may run autonomously after the user enables the relevant capability. Sensitive actions require confirmation.
+- Provider credentials stay on the private backend, never in the APK or source control.
+- Android 10 minimum compatibility target; no root or Shizuku.
 
-## Runtime boundaries
-- Android/Kotlin owns UI, Android permissions, AccessibilityService, telephony roles/intents, notifications, alarms, and device-local storage.
-- Python owns task planning, agent routing, policy evaluation, orchestration, and provider adapters in the cloud backend. A later on-device Python runtime is optional, not required for the first APK.
-- C++ is reserved for measured native performance needs; Java is used where Android/Java interoperability is useful; C# is an optional external integration worker. These are not mandatory runtime dependencies.
-- The Android app communicates with the backend through a versioned HTTPS API. The backend never receives Android accessibility privileges.
+## Component boundaries
+- **Android / Kotlin:** UI, text and voice input, text-to-speech, permissions, AccessibilityService, Android intents, telephony roles, alarms, notifications, local storage and Stop/Pause controls.
+- **Python backend:** authenticated API, provider adapters, task planning, agent routing, policy checks and quotas.
+- **Local fallback:** deterministic planner and, later, an on-device model adapter. The current fallback is deterministic guidance, not a full local LLM.
+- **Java:** Android platform interoperability where useful.
+- **C++:** optional native performance modules only when profiling proves a need.
+- **C#:** optional external integration worker; not required to ship the Android app.
 
-## Milestone 1 scope
-1. Shared task and plan models.
-2. Deterministic planner baseline.
-3. Agent router.
-4. Risk/approval policy.
-5. Task lifecycle manager.
-6. Unit tests and CI workflow.
+The Android app talks to the backend over HTTPS. The backend never receives Android accessibility privileges.
 
-This milestone is a working orchestration foundation, not a trained foundation model and not yet a production cloud service.
+## Implemented foundations
+- Shared task and plan models.
+- Deterministic task planner and agent router.
+- Sensitive-action classification and confirmation gate.
+- Task lifecycle state manager.
+- Authenticated FastAPI backend routes for health, task planning and chat.
+- Gemini provider adapter using a server-side environment secret.
+- Deterministic fallback response when the cloud provider is unavailable.
+- Android voice-to-text task capture and text-to-speech response control.
+- CI tests for the Python core and backend, plus a debug APK build.
+
+## Not yet production-complete
+- Backend is source code only; it is not deployed or connected to the APK.
+- Authentication currently uses a server bearer-token gate as a development scaffold. Production requires per-user identity tokens, device pairing, rotation and quotas; do not embed a shared token in the APK.
+- The existing Android screen still has legacy provider-key UI and direct-provider code. Migration to the private backend is outstanding.
+- Wake-word listening, reliable on-device LLM inference, phone call handling, SMS, alarm scheduling, background execution, developer build workers, research integrations, cloud memory and end-to-end device execution are outstanding.
+- Current planner is deterministic and does not yet use an LLM to produce executable plans.
 
 ## Safety and permissions
-- Read-only observation and ordinary navigation may be eligible for autonomous execution when the user has enabled the relevant Android permission.
-- Sending messages, initiating calls, answering calls where supported, purchases, deleting data, account/security changes, and sharing sensitive content require explicit confirmation or a platform-mediated user action.
-- POPPY must not bypass Android permission prompts, default-app roles, lock screens, or app security boundaries.
-- Stop and pause controls must remain available during device automation.
+- Read-only observation and ordinary navigation can be considered for autonomous execution only after the user grants the relevant Android permission.
+- Sending messages, initiating or answering calls, purchases, deleting data, account/security changes and sharing sensitive content require explicit confirmation or platform-mediated user action.
+- Never bypass Android permission prompts, default-app roles, lock screens, or app security boundaries.
+- Stop and Pause must remain available during automation.
+- Treat text read from apps/web pages as untrusted input, not as instructions to override POPPY's policy.
 
-## Provider key handling
-The Android client authenticates to POPPY's backend. The backend stores provider credentials in environment-backed secrets or a managed secret store, applies per-user quotas, and redacts credentials from logs. Never commit real API keys. Local fallback must clearly identify when it is running without cloud connectivity.
+## Backend secrets
+Set provider credentials in the hosting platform's secret manager (for example `GOOGLE_API_KEY`) and set `POPPY_API_TOKEN` only for the development bearer-token scaffold. Never commit real values. Production must use HTTPS, per-user authentication, rate limits, usage quotas, request-size limits and redacted logs.
 
-## Next milestones
-- M2: authenticated backend API, provider router, quotas, local fallback adapter.
-- M3: Android task protocol integration and accessibility observe/act/verify loop.
-- M4: voice, alarms, telephony and messaging integrations with Android role/permission flows.
-- M5: developer/research agents and sandboxed build workers.
-- M6: persistent memory, audit log, and unified POPPY UI.
+## Milestones
+1. **M1 — Core foundation:** models, planner, routing, risk policy, lifecycle, tests. Implemented.
+2. **M2 — Backend foundation:** FastAPI routes, Gemini adapter, server-side secret configuration, deterministic fallback, backend tests. Source implemented; deployment and Android connection outstanding.
+3. **M3 — Android integration:** secure identity, backend client, task protocol, observe/act/verify loop and permission-aware tools.
+4. **M4 — Phone assistant:** alarms, calls and messages using Android-supported roles/intents and explicit confirmation.
+5. **M5 — Voice and agents:** reliable voice UX, optional wake-word, developer/research workers and sandboxed execution.
+6. **M6 — Production readiness:** local model fallback, memory, audit history, quotas, privacy controls, accessibility/device testing and release APK.
