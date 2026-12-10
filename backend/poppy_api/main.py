@@ -1,20 +1,23 @@
-"""Small authenticated POPPY API. Provider secrets are read only from server env vars."""
+"""Authenticated POPPY API. Provider secrets are read only from server env vars."""
 from __future__ import annotations
 
 import json
 import os
-import secrets
 import urllib.error
 import urllib.request
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
 from pydantic import BaseModel, Field
 
 from poppy_core.models import TaskRequest
 from poppy_core.planner import build_plan
 
-app = FastAPI(title="POPPY API", version="0.1.0")
+app = FastAPI(title="POPPY API", version="0.2.0")
+_firebase_request = google_requests.Request()
 
 
 class TaskInput(BaseModel):
@@ -32,13 +35,31 @@ class TaskOutput(BaseModel):
     explanation: str
 
 
-def authenticate(authorization: str | None = Header(default=None)) -> None:
-    expected = os.getenv("POPPY_API_TOKEN", "")
-    if not expected:
-        raise HTTPException(status_code=503, detail="POPPY backend is not configured")
-    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not secrets.compare_digest(supplied, expected):
-        raise HTTPException(status_code=401, detail="Invalid POPPY client token")
+def authenticate(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Verify a Firebase Authentication ID token; never accept a shared app secret."""
+    project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip()
+    if not project_id:
+        raise HTTPException(status_code=503, detail="Firebase authentication is not configured")
+
+    if not authorization:
+        raise HTTPException(status_code=401, detail="A Firebase sign-in token is required")
+    scheme, separator, token = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer" or not token.strip():
+        raise HTTPException(status_code=401, detail="A valid Bearer token is required")
+
+    try:
+        claims = id_token.verify_firebase_token(
+            token.strip(),
+            _firebase_request,
+            audience=project_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired Firebase ID token") from exc
+    except GoogleAuthError as exc:
+        # Certificate/network failures should not be mistaken for a bad user token.
+        raise HTTPException(status_code=503, detail="Firebase token verification is temporarily unavailable") from exc
+
+    return dict(claims)
 
 
 def local_answer(instruction: str) -> str:
