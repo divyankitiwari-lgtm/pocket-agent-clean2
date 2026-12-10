@@ -2,7 +2,7 @@ name: POPPY Core Tests
 
 on:
   push:
-    branches: ["feature/poppy-unified-core", "main"]
+    branches: ["feature/poppy-unified-core", "feature/poppy-firebase-auth", "main"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
