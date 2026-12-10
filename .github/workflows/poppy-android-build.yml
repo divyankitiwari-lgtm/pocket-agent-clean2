@@ -2,7 +2,7 @@ name: POPPY Android Build
 
 on:
   push:
-    branches: ["feature/poppy-unified-core"]
+    branches: ["feature/poppy-unified-core", "feature/poppy-firebase-auth"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
